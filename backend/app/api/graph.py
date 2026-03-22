@@ -153,6 +153,7 @@ def generate_ontology():
         simulation_requirement = request.form.get('simulation_requirement', '')
         project_name = request.form.get('project_name', 'Unnamed Project')
         additional_context = request.form.get('additional_context', '')
+        ontology_mode = request.form.get('ontology_mode', 'auto')
         
         logger.debug(f"项目名称: {project_name}")
         logger.debug(f"模拟需求: {simulation_requirement[:100]}...")
@@ -217,7 +218,8 @@ def generate_ontology():
         ontology = generator.generate(
             document_texts=document_texts,
             simulation_requirement=simulation_requirement,
-            additional_context=additional_context if additional_context else None
+            additional_context=additional_context if additional_context else None,
+            ontology_mode=ontology_mode,
         )
         
         # 保存本体到项目
@@ -230,6 +232,7 @@ def generate_ontology():
             "edge_types": ontology.get("edge_types", [])
         }
         project.analysis_summary = ontology.get("analysis_summary", "")
+        project.scenario_type = ontology.get("ontology_mode", "social_simulation")
         project.status = ProjectStatus.ONTOLOGY_GENERATED
         ProjectManager.save_project(project)
         logger.info(f"=== 本体生成完成 === 项目ID: {project.project_id}")
@@ -240,6 +243,7 @@ def generate_ontology():
                 "project_id": project.project_id,
                 "project_name": project.name,
                 "ontology": project.ontology,
+                "ontology_mode": project.scenario_type,
                 "analysis_summary": project.analysis_summary,
                 "files": project.files,
                 "total_text_length": project.total_text_length

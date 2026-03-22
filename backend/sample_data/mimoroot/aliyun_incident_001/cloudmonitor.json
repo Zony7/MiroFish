@@ -1,0 +1,46 @@
+{
+  "alarms": [
+    {
+      "alarm_id": "alm_cm_001",
+      "alarm_name": "order-service 5xx error rate high",
+      "severity": "critical",
+      "service": "order-service",
+      "resource_id": "svc-order-prod",
+      "trigger_time": "2026-03-23T10:24:00+08:00",
+      "current_value": "18.4%",
+      "threshold": "5.0%"
+    },
+    {
+      "alarm_id": "alm_cm_002",
+      "alarm_name": "api-gateway upstream failure rate high",
+      "severity": "high",
+      "service": "api-gateway",
+      "resource_id": "slb-api-prod",
+      "trigger_time": "2026-03-23T10:26:00+08:00",
+      "current_value": "9.7%",
+      "threshold": "2.0%"
+    }
+  ],
+  "metric_anomalies": [
+    {
+      "anomaly_id": "anom_cm_001",
+      "metric_name": "redis_timeout_rate",
+      "severity": "high",
+      "service": "order-service",
+      "resource_id": "redis-prod-main",
+      "observed_at": "2026-03-23T10:23:00+08:00",
+      "observed_value": "12.8%",
+      "baseline_value": "0.4%"
+    },
+    {
+      "anomaly_id": "anom_cm_002",
+      "metric_name": "order_create_latency_p95",
+      "severity": "high",
+      "service": "order-service",
+      "resource_id": "svc-order-prod",
+      "observed_at": "2026-03-23T10:24:30+08:00",
+      "observed_value": "3280ms",
+      "baseline_value": "220ms"
+    }
+  ]
+}

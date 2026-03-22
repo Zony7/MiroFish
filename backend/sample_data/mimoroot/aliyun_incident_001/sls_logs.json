@@ -1,0 +1,26 @@
+{
+  "log_patterns": [
+    {
+      "pattern_id": "log_001",
+      "pattern_name": "JedisConnectionTimeout spike",
+      "severity": "high",
+      "service": "order-service",
+      "resource_id": "svc-order-prod",
+      "first_seen_at": "2026-03-23T10:22:50+08:00",
+      "count": 1347,
+      "error_signature": "JedisConnectionException: timeout",
+      "sample_message": "JedisConnectionException: timeout waiting for idle object"
+    },
+    {
+      "pattern_id": "log_002",
+      "pattern_name": "gateway upstream reset spike",
+      "severity": "medium",
+      "service": "api-gateway",
+      "resource_id": "slb-api-prod",
+      "first_seen_at": "2026-03-23T10:25:40+08:00",
+      "count": 426,
+      "error_signature": "upstream reset before response",
+      "sample_message": "upstream reset before response completed"
+    }
+  ]
+}

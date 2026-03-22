@@ -36,6 +36,14 @@ from .simulation_ipc import (
     CommandType,
     CommandStatus
 )
+from .diagnosis_agents import DiagnosisAgentSpec, get_default_diagnosis_agents
+from .aliyun_ingestors import AliyunIngestor
+from .diagnosis_report_builder import DiagnosisReportBuilder
+from .diagnosis_runner import DiagnosisRunner
+from .evidence_extractor import EvidenceExtractor
+from .incident_dossier_ingestor import IncidentDossierIngestor
+from .incident_text_parser import IncidentTextParser
+from .root_cause_ranker import RootCauseRanker
 
 __all__ = [
     'OntologyGenerator', 
@@ -69,5 +77,13 @@ __all__ = [
     'IPCResponse',
     'CommandType',
     'CommandStatus',
+    'DiagnosisAgentSpec',
+    'get_default_diagnosis_agents',
+    'AliyunIngestor',
+    'DiagnosisReportBuilder',
+    'DiagnosisRunner',
+    'EvidenceExtractor',
+    'IncidentDossierIngestor',
+    'IncidentTextParser',
+    'RootCauseRanker',
 ]
-

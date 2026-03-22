@@ -1,0 +1,14 @@
+{
+  "change_events": [
+    {
+      "change_id": "chg_001",
+      "change_type": "config_change",
+      "severity": "high",
+      "service": "order-service",
+      "target_resource_id": "svc-order-prod",
+      "changed_at": "2026-03-23T10:21:00+08:00",
+      "operator": "release-bot",
+      "change_summary": "Updated redis pool timeout from 200ms to 20ms"
+    }
+  ]
+}

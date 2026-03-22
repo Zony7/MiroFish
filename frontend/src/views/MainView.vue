@@ -59,15 +59,43 @@
           :systemLogs="systemLogs"
           @next-step="handleNextStep"
         />
-        <!-- Step 2: 环境搭建 -->
-        <Step2EnvSetup
+        <Step2DiagnosisSetup
           v-else-if="currentStep === 2"
           :projectData="projectData"
           :graphData="graphData"
+          :draft="diagnosisDraft"
+          :diagnosis="diagnosisData"
+          :creatingDiagnosis="creatingDiagnosis"
+          @go-back="handleGoBack"
+          @update-draft="updateDiagnosisDraft"
+          @create-diagnosis="handleCreateDiagnosis"
+          @next-step="handleNextStep"
+        />
+        <Step3DiagnosisRun
+          v-else-if="currentStep === 3"
+          :diagnosis="diagnosisData"
+          :task="diagnosisTask"
+          :startingDiagnosis="startingDiagnosis"
           :systemLogs="systemLogs"
           @go-back="handleGoBack"
+          @start-diagnosis="handleStartDiagnosis"
           @next-step="handleNextStep"
-          @add-log="addLog"
+        />
+        <Step4DiagnosisReport
+          v-else-if="currentStep === 4"
+          :diagnosis="diagnosisData"
+          :reportContent="reportContent"
+          :reportBuilding="reportBuilding"
+          @go-back="handleGoBack"
+          @build-report="handleBuildReport"
+          @next-step="handleNextStep"
+        />
+        <Step5DiagnosisArtifacts
+          v-else-if="currentStep === 5"
+          :diagnosis="diagnosisData"
+          :artifacts="diagnosisArtifacts"
+          :reportContent="reportContent"
+          @go-back="handleGoBack"
         />
       </div>
     </main>
@@ -75,12 +103,23 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import GraphPanel from '../components/GraphPanel.vue'
 import Step1GraphBuild from '../components/Step1GraphBuild.vue'
-import Step2EnvSetup from '../components/Step2EnvSetup.vue'
+import Step2DiagnosisSetup from '../components/Step2DiagnosisSetup.vue'
+import Step3DiagnosisRun from '../components/Step3DiagnosisRun.vue'
+import Step4DiagnosisReport from '../components/Step4DiagnosisReport.vue'
+import Step5DiagnosisArtifacts from '../components/Step5DiagnosisArtifacts.vue'
 import { generateOntology, getProject, buildGraph, getTaskStatus, getGraphData } from '../api/graph'
+import {
+  listDiagnoses,
+  createDiagnosis,
+  startDiagnosis,
+  getDiagnosisStatus,
+  buildDiagnosisReport,
+  getDiagnosisArtifact
+} from '../api/diagnosis'
 import { getPendingUpload, clearPendingUpload } from '../store/pendingUpload'
 
 const route = useRoute()
@@ -90,8 +129,8 @@ const router = useRouter()
 const viewMode = ref('split') // graph | split | workbench
 
 // Step State
-const currentStep = ref(1) // 1: 图谱构建, 2: 环境搭建, 3: 开始模拟, 4: 报告生成, 5: 深度互动
-const stepNames = ['图谱构建', '环境搭建', '开始模拟', '报告生成', '深度互动']
+const currentStep = ref(1)
+const stepNames = ['图谱构建', '诊断上下文', '启动诊断', 'RCA 报告', '诊断工件']
 
 // Data State
 const currentProjectId = ref(route.params.projectId)
@@ -104,10 +143,31 @@ const currentPhase = ref(-1) // -1: Upload, 0: Ontology, 1: Build, 2: Complete
 const ontologyProgress = ref(null)
 const buildProgress = ref(null)
 const systemLogs = ref([])
+const diagnosisDraft = ref({
+  incidentTitle: '',
+  incidentSummary: '',
+  diagnosisGoal: '',
+  dossierMarkdown: ''
+})
+const diagnosisData = ref(null)
+const diagnosisTask = ref(null)
+const diagnosisArtifacts = ref({
+  analysisPlan: null,
+  evidence: null,
+  hypotheses: null,
+  severity: null,
+  incidentDossier: null
+})
+const reportContent = ref('')
+const creatingDiagnosis = ref(false)
+const startingDiagnosis = ref(false)
+const reportBuilding = ref(false)
+const lastDiagnosisMessage = ref('')
 
 // Polling timers
 let pollTimer = null
 let graphPollTimer = null
+let diagnosisPollTimer = null
 
 // --- Computed Layout Styles ---
 const leftPanelStyle = computed(() => {
@@ -125,12 +185,17 @@ const rightPanelStyle = computed(() => {
 // --- Status Computed ---
 const statusClass = computed(() => {
   if (error.value) return 'error'
+  if (diagnosisData.value?.status === 'completed') return 'completed'
+  if (diagnosisData.value?.status === 'running') return 'processing'
   if (currentPhase.value >= 2) return 'completed'
   return 'processing'
 })
 
 const statusText = computed(() => {
   if (error.value) return 'Error'
+  if (diagnosisData.value?.status === 'completed') return 'Diagnosis Ready'
+  if (diagnosisData.value?.status === 'running') return 'Running Diagnosis'
+  if (diagnosisData.value?.diagnosis_id) return 'Diagnosis Context Ready'
   if (currentPhase.value >= 2) return 'Ready'
   if (currentPhase.value === 1) return 'Building Graph'
   if (currentPhase.value === 0) return 'Generating Ontology'
@@ -147,6 +212,36 @@ const addLog = (msg) => {
   }
 }
 
+const resetDiagnosisState = () => {
+  diagnosisData.value = null
+  diagnosisTask.value = null
+  diagnosisArtifacts.value = {
+    analysisPlan: null,
+    evidence: null,
+    hypotheses: null,
+    severity: null,
+    incidentDossier: null
+  }
+  reportContent.value = ''
+  lastDiagnosisMessage.value = ''
+}
+
+const initDiagnosisDraft = (project = null) => {
+  diagnosisDraft.value = {
+    incidentTitle: diagnosisDraft.value.incidentTitle || project?.name || '',
+    incidentSummary: diagnosisDraft.value.incidentSummary || '',
+    diagnosisGoal:
+      diagnosisDraft.value.diagnosisGoal ||
+      project?.simulation_requirement ||
+      '请基于图谱与上传材料判断严重度、给出根因候选，并预测未来 30 分钟影响扩散趋势。',
+    dossierMarkdown: diagnosisDraft.value.dossierMarkdown || ''
+  }
+}
+
+const updateDiagnosisDraft = (nextDraft) => {
+  diagnosisDraft.value = { ...diagnosisDraft.value, ...nextDraft }
+}
+
 // --- Layout Methods ---
 const toggleMaximize = (target) => {
   if (viewMode.value === target) {
@@ -160,11 +255,6 @@ const handleNextStep = (params = {}) => {
   if (currentStep.value < 5) {
     currentStep.value++
     addLog(`进入 Step ${currentStep.value}: ${stepNames[currentStep.value - 1]}`)
-    
-    // 如果是从 Step 2 进入 Step 3，记录模拟轮数配置
-    if (currentStep.value === 3 && params.maxRounds) {
-      addLog(`自定义模拟轮数: ${params.maxRounds} 轮`)
-    }
   }
 }
 
@@ -203,12 +293,16 @@ const handleNewProject = async () => {
     const formData = new FormData()
     pending.files.forEach(f => formData.append('files', f))
     formData.append('simulation_requirement', pending.simulationRequirement)
+    formData.append('ontology_mode', 'fault_diagnosis')
+    formData.append('project_name', 'MimoRoot Fault Diagnosis')
     
     const res = await generateOntology(formData)
     if (res.success) {
       clearPendingUpload()
       currentProjectId.value = res.data.project_id
       projectData.value = res.data
+      initDiagnosisDraft(res.data)
+      resetDiagnosisState()
       
       router.replace({ name: 'Process', params: { projectId: res.data.project_id } })
       ontologyProgress.value = null
@@ -233,6 +327,7 @@ const loadProject = async () => {
     const res = await getProject(currentProjectId.value)
     if (res.success) {
       projectData.value = res.data
+      initDiagnosisDraft(res.data)
       updatePhaseByStatus(res.data.status)
       addLog(`Project loaded. Status: ${res.data.status}`)
       
@@ -245,6 +340,7 @@ const loadProject = async () => {
       } else if (res.data.status === 'graph_completed' && res.data.graph_id) {
         currentPhase.value = 2
         await loadGraph(res.data.graph_id)
+        await loadExistingDiagnosis()
       }
     } else {
       error.value = res.error
@@ -341,7 +437,9 @@ const pollTaskStatus = async (taskId) => {
         const projRes = await getProject(currentProjectId.value)
         if (projRes.success && projRes.data.graph_id) {
             projectData.value = projRes.data
+            initDiagnosisDraft(projRes.data)
             await loadGraph(projRes.data.graph_id)
+            await loadExistingDiagnosis()
         }
       } else if (task.status === 'failed') {
         stopPolling()
@@ -379,6 +477,187 @@ const refreshGraph = () => {
   }
 }
 
+const loadExistingDiagnosis = async () => {
+  if (!currentProjectId.value || currentProjectId.value === 'new') return
+
+  try {
+    const res = await listDiagnoses(100)
+    const match = (res.data || []).find(item => item.project_id === currentProjectId.value)
+    if (!match) return
+
+    diagnosisData.value = match
+    diagnosisDraft.value = {
+      ...diagnosisDraft.value,
+      incidentTitle: match.incident_title || diagnosisDraft.value.incidentTitle,
+      incidentSummary: match.incident_summary || diagnosisDraft.value.incidentSummary,
+      diagnosisGoal: match.diagnosis_goal || diagnosisDraft.value.diagnosisGoal
+    }
+    addLog(`Loaded existing diagnosis: ${match.diagnosis_id}`)
+
+    if (match.status === 'running' || match.status === 'preparing') {
+      currentStep.value = 3
+      startDiagnosisPolling(match.diagnosis_id)
+      return
+    }
+
+    if (match.status === 'completed') {
+      currentStep.value = 4
+      await loadDiagnosisArtifacts(match.diagnosis_id)
+      return
+    }
+
+    currentStep.value = 2
+  } catch (err) {
+    console.warn('Failed to load existing diagnosis:', err)
+  }
+}
+
+const readArtifact = async (diagnosisId, artifactName) => {
+  try {
+    const res = await getDiagnosisArtifact(diagnosisId, artifactName)
+    return res.data
+  } catch {
+    return null
+  }
+}
+
+const loadDiagnosisArtifacts = async (diagnosisId) => {
+  const [analysisPlan, evidence, hypotheses, severity, incidentDossier, reportArtifact] = await Promise.all([
+    readArtifact(diagnosisId, 'analysis_plan.json'),
+    readArtifact(diagnosisId, 'evidence.json'),
+    readArtifact(diagnosisId, 'hypotheses.json'),
+    readArtifact(diagnosisId, 'severity.json'),
+    readArtifact(diagnosisId, 'incident_dossier.json'),
+    readArtifact(diagnosisId, 'report.md')
+  ])
+
+  diagnosisArtifacts.value = {
+    analysisPlan,
+    evidence,
+    hypotheses,
+    severity,
+    incidentDossier
+  }
+
+  if (reportArtifact?.content) {
+    reportContent.value = reportArtifact.content
+  }
+}
+
+const handleCreateDiagnosis = async () => {
+  if (!projectData.value?.project_id || !projectData.value?.graph_id) return
+
+  try {
+    creatingDiagnosis.value = true
+    addLog('Creating diagnosis context...')
+    const res = await createDiagnosis({
+      project_id: projectData.value.project_id,
+      graph_id: projectData.value.graph_id,
+      incident_title: diagnosisDraft.value.incidentTitle || projectData.value.name || 'Unnamed Incident',
+      incident_summary: diagnosisDraft.value.incidentSummary || '',
+      diagnosis_goal: diagnosisDraft.value.diagnosisGoal || '',
+      dossier_markdown: diagnosisDraft.value.dossierMarkdown || ''
+    })
+
+    diagnosisData.value = res.data.diagnosis
+    diagnosisTask.value = null
+    diagnosisArtifacts.value = {
+      analysisPlan: null,
+      evidence: null,
+      hypotheses: null,
+      severity: null,
+      incidentDossier: null
+    }
+    reportContent.value = ''
+    addLog(`Diagnosis context ready: ${diagnosisData.value?.diagnosis_id}`)
+  } catch (err) {
+    error.value = err.message
+    addLog(`Create diagnosis failed: ${err.message}`)
+  } finally {
+    creatingDiagnosis.value = false
+  }
+}
+
+const startDiagnosisPolling = (diagnosisId) => {
+  stopDiagnosisPolling()
+  pollDiagnosis(diagnosisId)
+  diagnosisPollTimer = setInterval(() => pollDiagnosis(diagnosisId), 3000)
+}
+
+const handleStartDiagnosis = async () => {
+  if (!diagnosisData.value?.diagnosis_id) return
+
+  try {
+    startingDiagnosis.value = true
+    addLog(`Starting diagnosis run: ${diagnosisData.value.diagnosis_id}`)
+    const res = await startDiagnosis({ diagnosis_id: diagnosisData.value.diagnosis_id })
+    diagnosisData.value = res.data.diagnosis || diagnosisData.value
+    diagnosisTask.value = {
+      ...(diagnosisTask.value || {}),
+      task_id: res.data.task_id,
+      progress: 0,
+      status: 'running',
+      message: res.data.message
+    }
+    currentStep.value = 3
+    startDiagnosisPolling(diagnosisData.value.diagnosis_id)
+  } catch (err) {
+    error.value = err.message
+    addLog(`Start diagnosis failed: ${err.message}`)
+    startingDiagnosis.value = false
+  }
+}
+
+const pollDiagnosis = async (diagnosisId) => {
+  try {
+    const res = await getDiagnosisStatus(diagnosisId)
+    const nextDiagnosis = res.data.diagnosis
+    const nextTask = res.data.task
+
+    diagnosisData.value = nextDiagnosis
+    diagnosisTask.value = nextTask
+
+    if (nextTask?.message && nextTask.message !== lastDiagnosisMessage.value) {
+      addLog(nextTask.message)
+      lastDiagnosisMessage.value = nextTask.message
+    }
+
+    if (nextDiagnosis?.status === 'completed') {
+      stopDiagnosisPolling()
+      startingDiagnosis.value = false
+      currentStep.value = 4
+      addLog('Diagnosis run completed.')
+      await loadDiagnosisArtifacts(diagnosisId)
+    } else if (nextDiagnosis?.status === 'failed') {
+      stopDiagnosisPolling()
+      startingDiagnosis.value = false
+      error.value = nextDiagnosis.error || nextTask?.error || 'Diagnosis failed'
+      addLog(`Diagnosis failed: ${error.value}`)
+    }
+  } catch (err) {
+    console.warn('Diagnosis polling failed:', err)
+  }
+}
+
+const handleBuildReport = async () => {
+  if (!diagnosisData.value?.diagnosis_id) return
+
+  try {
+    reportBuilding.value = true
+    addLog(`Building diagnosis report: ${diagnosisData.value.diagnosis_id}`)
+    const res = await buildDiagnosisReport({ diagnosis_id: diagnosisData.value.diagnosis_id })
+    reportContent.value = res.data.markdown || ''
+    addLog('Diagnosis report generated.')
+    await loadDiagnosisArtifacts(diagnosisData.value.diagnosis_id)
+    currentStep.value = 4
+  } catch (err) {
+    error.value = err.message
+    addLog(`Build report failed: ${err.message}`)
+  } finally {
+    reportBuilding.value = false
+  }
+}
+
 const stopPolling = () => {
   if (pollTimer) {
     clearInterval(pollTimer)
@@ -394,6 +673,13 @@ const stopGraphPolling = () => {
   }
 }
 
+const stopDiagnosisPolling = () => {
+  if (diagnosisPollTimer) {
+    clearInterval(diagnosisPollTimer)
+    diagnosisPollTimer = null
+  }
+}
+
 onMounted(() => {
   initProject()
 })
@@ -401,6 +687,7 @@ onMounted(() => {
 onUnmounted(() => {
   stopPolling()
   stopGraphPolling()
+  stopDiagnosisPolling()
 })
 </script>
 

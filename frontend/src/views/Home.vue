@@ -15,21 +15,21 @@
       <section class="hero-section">
         <div class="hero-left">
           <div class="tag-row">
-            <span class="orange-tag">简洁通用的群体智能引擎</span>
+            <span class="orange-tag">图谱驱动的故障诊断引擎</span>
             <span class="version-text">/ v0.1-预览版</span>
           </div>
           
           <h1 class="main-title">
-            上传任意报告<br>
-            <span class="gradient-text">即刻推演未来</span>
+            上传故障材料<br>
+            <span class="gradient-text">先建图谱，再做诊断</span>
           </h1>
           
           <div class="hero-desc">
             <p>
-              即使只有一段文字，<span class="highlight-bold">MiroFish</span> 也能基于其中的现实种子，全自动生成与之对应的至多<span class="highlight-orange">百万级Agent</span>构成的平行世界。通过上帝视角注入变量，在复杂的群体交互中寻找动态环境下的<span class="highlight-code">“局部最优解”</span>
+              即使只有一份复盘、告警摘要或 Markdown dossier，<span class="highlight-bold">MiroFish</span> 也能先抽取故障域实体和关系，构建 incident-centered 知识图谱，再结合大模型和 GraphRAG 给出<span class="highlight-orange">严重度判断、根因候选</span>与影响扩散分析。
             </p>
             <p class="slogan-text">
-              让未来在 Agent 群中预演，让决策在百战后胜出<span class="blinking-cursor">_</span>
+              让故障先在图谱里显形，再在诊断流里收敛<span class="blinking-cursor">_</span>
             </p>
           </div>
            
@@ -58,18 +58,18 @@
           
           <h2 class="section-title">准备就绪</h2>
           <p class="section-desc">
-            预测引擎待命中，可上传多份非结构化数据以初始化模拟序列
+            graph-first 故障诊断流已就绪，可上传多份非结构化材料构建 RCA 项目
           </p>
           
           <!-- 数据指标卡片 -->
           <div class="metrics-row">
             <div class="metric-card">
-              <div class="metric-value">低成本</div>
-              <div class="metric-label">常规模拟平均5$/次</div>
+              <div class="metric-value">Graph-first</div>
+              <div class="metric-label">先本体建模，再做 diagnosis</div>
             </div>
             <div class="metric-card">
-              <div class="metric-value">高可用</div>
-              <div class="metric-label">最多百万级Agent模拟</div>
+              <div class="metric-value">RCA Ready</div>
+              <div class="metric-label">面向严重度、根因和影响面分析</div>
             </div>
           </div>
 
@@ -83,35 +83,35 @@
                 <span class="step-num">01</span>
                 <div class="step-info">
                   <div class="step-title">图谱构建</div>
-                  <div class="step-desc">现实种子提取 & 个体与群体记忆注入 & GraphRAG构建</div>
+                  <div class="step-desc">故障本体生成 & GraphRAG 构建 & Incident 子图准备</div>
                 </div>
               </div>
               <div class="workflow-item">
                 <span class="step-num">02</span>
                 <div class="step-info">
-                  <div class="step-title">环境搭建</div>
-                  <div class="step-desc">实体关系抽取 & 人设生成 & 环境配置Agent注入仿真参数</div>
+                  <div class="step-title">诊断上下文</div>
+                  <div class="step-desc">补充 dossier & 明确诊断目标 & 固化当前故障上下文</div>
                 </div>
               </div>
               <div class="workflow-item">
                 <span class="step-num">03</span>
                 <div class="step-info">
-                  <div class="step-title">开始模拟</div>
-                  <div class="step-desc">双平台并行模拟 & 自动解析预测需求 & 动态更新时序记忆</div>
+                  <div class="step-title">启动诊断</div>
+                  <div class="step-desc">基于图谱、文本证据和规则排序执行 RCA 推理</div>
                 </div>
               </div>
               <div class="workflow-item">
                 <span class="step-num">04</span>
                 <div class="step-info">
-                  <div class="step-title">报告生成</div>
-                  <div class="step-desc">ReportAgent拥有丰富的工具集与模拟后环境进行深度交互</div>
+                  <div class="step-title">RCA 报告</div>
+                  <div class="step-desc">输出严重度、根因候选、关键证据和建议动作</div>
                 </div>
               </div>
               <div class="workflow-item">
                 <span class="step-num">05</span>
                 <div class="step-info">
-                  <div class="step-title">深度互动</div>
-                  <div class="step-desc">与模拟世界中的任意一位进行对话 & 与ReportAgent进行对话</div>
+                  <div class="step-title">诊断工件</div>
+                  <div class="step-desc">查看 evidence / hypotheses / severity 等结构化产物</div>
                 </div>
               </div>
             </div>
@@ -170,31 +170,36 @@
             <!-- 输入区域 -->
             <div class="console-section">
               <div class="console-header">
-                <span class="console-label">>_ 02 / 模拟提示词</span>
+                <span class="console-label">>_ 02 / 诊断目标</span>
               </div>
               <div class="input-wrapper">
                 <textarea
                   v-model="formData.simulationRequirement"
                   class="code-input"
-                  placeholder="// 用自然语言输入模拟或预测需求（例.武大若发布撤销肖某处分的公告，会引发什么舆情走向）"
+                  placeholder="// 用自然语言输入诊断目标（例.请基于材料判断严重度、根因候选，并预测未来 30 分钟影响扩散趋势）"
                   rows="6"
                   :disabled="loading"
                 ></textarea>
-                <div class="model-badge">引擎: MiroFish-V1.0</div>
+                <div class="model-badge">引擎: MimoRoot / MiroFish Fault Mode</div>
               </div>
             </div>
 
             <!-- 启动按钮 -->
             <div class="console-section btn-section">
-              <button 
-                class="start-engine-btn"
-                @click="startSimulation"
-                :disabled="!canSubmit || loading"
-              >
-                <span v-if="!loading">启动引擎</span>
-                <span v-else>初始化中...</span>
-                <span class="btn-arrow">→</span>
-              </button>
+              <div class="entry-actions">
+                <button 
+                  class="start-engine-btn"
+                  @click="startSimulation"
+                  :disabled="!canSubmit || loading"
+                >
+                  <span v-if="!loading">启动诊断流</span>
+                  <span v-else>初始化中...</span>
+                  <span class="btn-arrow">→</span>
+                </button>
+                <button class="diagnosis-btn" @click="router.push({ name: 'Diagnosis' })">
+                  打开诊断调试台
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -215,7 +220,7 @@ const router = useRouter()
 
 // 表单数据
 const formData = ref({
-  simulationRequirement: ''
+  simulationRequirement: '请基于上传的故障材料生成知识图谱，并在图谱完成后判断严重度、给出根因候选，预测未来 30 分钟影响扩散趋势。'
 })
 
 // 文件列表
@@ -371,6 +376,30 @@ const startSimulation = () => {
 
 .arrow {
   font-family: sans-serif;
+}
+
+.entry-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.diagnosis-btn {
+  width: 100%;
+  border: 1px solid var(--black);
+  background: transparent;
+  color: var(--black);
+  border-radius: 0;
+  padding: 16px 18px;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.diagnosis-btn:hover {
+  background: var(--black);
+  color: var(--white);
 }
 
 /* 主要内容区 */

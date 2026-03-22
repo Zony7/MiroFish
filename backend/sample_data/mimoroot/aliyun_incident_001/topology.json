@@ -1,0 +1,18 @@
+{
+  "services": [
+    {"service_id": "svc-api-gateway", "service_name": "api-gateway"},
+    {"service_id": "svc-order-prod", "service_name": "order-service"},
+    {"service_id": "svc-payment-prod", "service_name": "payment-service"}
+  ],
+  "resources": [
+    {"resource_id": "redis-prod-main", "resource_type": "redis", "resource_name": "redis-prod-main"},
+    {"resource_id": "rds-order-prod", "resource_type": "rds", "resource_name": "rds-order-prod"},
+    {"resource_id": "slb-api-prod", "resource_type": "slb", "resource_name": "slb-api-prod"}
+  ],
+  "dependencies": [
+    {"source": "api-gateway", "target": "order-service", "type": "CALLS"},
+    {"source": "order-service", "target": "payment-service", "type": "CALLS"},
+    {"source": "order-service", "target": "redis-prod-main", "type": "DEPENDS_ON"},
+    {"source": "order-service", "target": "rds-order-prod", "type": "DEPENDS_ON"}
+  ]
+}

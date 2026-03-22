@@ -1,0 +1,6 @@
+{
+  "incident_id": "INC-ALIYUN-20260323-001",
+  "title": "Order service 5xx spike after config rollout",
+  "summary": "华东1 的订单服务在配置变更后出现 Redis timeout 和 5xx 暴涨，API Gateway 错误率快速上升，核心下单链路受到明显影响。",
+  "diagnosis_goal": "识别当前根因，判断 30 分钟内严重度是否升级，并评估影响扩散路径。"
+}

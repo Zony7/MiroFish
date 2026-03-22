@@ -1,0 +1,16 @@
+{
+  "trace_groups": [
+    {
+      "trace_group_id": "trace_001",
+      "trace_group_name": "order-create-path",
+      "severity": "high",
+      "service": "order-service",
+      "downstream_resource_id": "redis-prod-main",
+      "observed_at": "2026-03-23T10:24:10+08:00",
+      "p95_latency_ms": 3420,
+      "timeout_rate": "11.2%",
+      "upstream_service": "api-gateway",
+      "downstream_service": "order-service"
+    }
+  ]
+}
